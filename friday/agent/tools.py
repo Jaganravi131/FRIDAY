@@ -71,11 +71,30 @@ class ToolRegistry:
         spec = self._tools.get(name)
         if spec is None:
             return {"error": f"unknown tool '{name}'", "available": self.names()}
+        if args is not None and not isinstance(args, dict):
+            return {"error": f"bad arguments for {name}: expected object"}
+        clean_args = args or {}
+        params = spec.parameters or {}
+        props = params.get("properties", {})
+        if params.get("additionalProperties") is False:
+            extra = [k for k in clean_args if k not in props]
+            if extra:
+                return {"error": f"unexpected arguments for {name}: {extra}",
+                        "expected": list(props)}
+        missing = [k for k in params.get("required", []) if k not in clean_args]
+        if missing:
+            return {"error": f"missing required arguments for {name}: {missing}",
+                    "expected": list(props)}
+        for k, v in clean_args.items():
+            p = props.get(k)
+            if p and "enum" in p and v not in p["enum"]:
+                return {"error": f"invalid value for {name}.{k}: {v!r}",
+                        "allowed": p["enum"]}
         try:
-            return spec.handler(ctx=ctx, **(args or {}))
+            return spec.handler(ctx=ctx, **clean_args)
         except TypeError as e:
             return {"error": f"bad arguments for {name}: {e}",
-                    "expected": list(spec.parameters.get("properties", {}))}
+                    "expected": list(props)}
         except Exception as e:
             return {"error": f"{type(e).__name__}: {e}"}
 
@@ -515,6 +534,7 @@ def build_registry(*, phase: int | None = None) -> ToolRegistry:
             "valid_from": {"type": "string", "description": "YYYY-MM-DD, if not now"},
         },
         "required": ["predicate", "object"],
+        "additionalProperties": False,
     }, memory_write))
     r.register(ToolSpec("note", NOTE_DOC, {
         "type": "object",
