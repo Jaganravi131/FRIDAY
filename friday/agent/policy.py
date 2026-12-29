@@ -204,7 +204,7 @@ def quote_is_user_authorised(quote: str, turns: Iterable[str]) -> bool:
         return False                     # a claim of authority that quotes nothing
     turns = list(turns or ())
     if not turns:
-        return True                      # absent history: cannot verify either way
+        return False                     # absent history: fail closed (cannot verify)
     q = _tokens(quote)
     if not q:
         return False                     # nothing checkable in the claim itself
