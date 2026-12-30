@@ -54,7 +54,7 @@ def test_nothing_is_enabled_on_a_fresh_install(conn):
 def test_tools_without_a_sense_are_pure_cognition_and_always_allowed(conn):
     """A tool absent from TOOL_SENSE requires no sense: it only touches FRIDAY's own
     memory and reasoning, which is the whole point of running it."""
-    for tool in ("memory_search", "memory_write", "think", "some_unlisted_tool"):
+    for tool in ("memory_search", "note", "think", "some_unlisted_tool"):
         assert tool not in TOOL_SENSE
         d = check(conn, tool, {})
         assert d.verdict == "allowed", f"{tool} should need no sense"
@@ -408,3 +408,35 @@ def test_decision_allowed_treats_redacted_as_a_pass():
     assert Decision("redacted", redactions=["card number"]).allowed
     assert not Decision("denied").allowed
     assert not Decision("confirmation_required").allowed
+
+
+def test_p0_memory_write_fails_closed_when_authority_turns_omitted(conn):
+    for scope in ("heartbeat", "dreaming", "eval"):
+        d = check(conn, "memory_write", {"predicate": "p", "object": "o"}, scope=scope)
+        assert d.verdict == "denied", scope
+    for scope in ("interactive", "remote"):
+        d = check(conn, "memory_write", {"predicate": "p", "object": "o"}, scope=scope)
+        assert d.verdict == "confirmation_required", scope
+
+
+def test_p0_facts_path_rejects_traversal_and_absolute_paths():
+    import pytest
+
+    from friday.memory.facts import facts_path
+
+    for bad in ("../../AGENTS", "../secret", "/etc/passwd", "sub/dir", "", "."):
+        with pytest.raises(ValueError):
+            facts_path(bad)
+
+
+def test_p0_registry_rejects_undeclared_source_kind_on_memory_write(conn):
+    from friday.agent.tools import ToolContext, build_registry
+
+    reg = build_registry()
+    ctx = ToolContext(conn=conn, scope="interactive", session_id="s1")
+    res = reg.invoke(
+        "memory_write",
+        {"predicate": "p", "object": "o", "source_kind": "observed"},
+        ctx,
+    )
+    assert "error" in res and "unexpected arguments" in res["error"]

@@ -204,7 +204,7 @@ def quote_is_user_authorised(quote: str, turns: Iterable[str]) -> bool:
         return False                     # a claim of authority that quotes nothing
     turns = list(turns or ())
     if not turns:
-        return True                      # absent history: cannot verify either way
+        return False                     # absent history: fail closed (cannot verify)
     q = _tokens(quote)
     if not q:
         return False                     # nothing checkable in the claim itself
@@ -265,14 +265,14 @@ def check(
     # An `inferred` write is FRIDAY's own guess: it gets confidence 0, cannot outrank
     # anything real, and is already handled by the hierarchy in facts.py — blocking it
     # here would just stop FRIDAY from recording its own reasoning.
-    if tool_name == "memory_write" and authority_turns is not None:
+    if tool_name == "memory_write":
         from ..security import trust_of
         from ..security.trust import Trust
 
         kind = (args.get("source_kind") or "stated").lower()
         if trust_of(kind) >= Trust.USER:
             quote = args.get("source_quote") or ""
-            if not quote_is_user_authorised(quote, authority_turns):
+            if not quote_is_user_authorised(quote, authority_turns or ()):
                 if quote.strip():
                     detail = (
                         "the write claims the user's authority but the quoted words do not "

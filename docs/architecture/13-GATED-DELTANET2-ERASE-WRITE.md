@@ -102,7 +102,7 @@ reasoning, and retrieval — in **both recurrent-only and hybrid** settings.
 
 | Benchmark | Movement |
 |---|---|
-| ⭐ **RULER Single-NIAH-3 @ 8K** | **63 → 90** |
+| ⭐ **RULER Single-NIAH-3 @ 2K** (recurrent) | **63.2 → 89.8** |
 | **RULER Multi-Key NIAH-1** | substantial gain over KDA (prior best recurrent) |
 | Gains concentrated in | S-NIAH-1, S-NIAH-2 @8K, **all** S-NIAH-3 lengths, longer MK-NIAH-1 |
 
@@ -144,7 +144,7 @@ increase."* No inference cliff (decay is absorbed into the same chunkwise form).
 
 **Erase-then-Delta Attention (EDA): Decoupling Erase and Write *Addresses* in Delta-Rule Linear Attention**
 Xiao Li, Chengruidong Zhang, Hao Luo, Xi Lin, Zekun Wang, Zihan Qiu, Yunfei … (Alibaba-group
-author list; references Qwen's Zheng/Liu/Zhou). [arXiv 2606.26560](https://arxiv.org/abs/2606.26560), **18 June 2026**.
+author list; references Qwen's Zheng/Liu/Zhou). [arXiv 2606.26560](https://arxiv.org/abs/2606.26560), **25 June 2026**.
 
 ### 2.1 EDA's critique of GDN-2 is exact and it is *about FRIDAY*
 

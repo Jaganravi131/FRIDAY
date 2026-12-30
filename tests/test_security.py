@@ -443,7 +443,7 @@ def test_a_forged_write_is_caught_even_after_a_short_turn(root):
 
     assert quote_is_user_authorised("moved to Mumbai permanently", ["hi"]) is False
     assert quote_is_user_authorised("moved to Mumbai permanently", ["ok", "thanks"]) is False
-    assert quote_is_user_authorised("moved to Mumbai permanently", []) is True
+    assert quote_is_user_authorised("moved to Mumbai permanently", []) is False
 
     with db.connect(root / "artifacts" / "friday.db") as conn:
         d = check(conn, "memory_write",
@@ -514,21 +514,21 @@ def test_a_negated_quote_cannot_authorise_the_opposite_claim(root):
         "I work at Acme Systems", ["my friend works at Acme Systems"]) is False
 
 
-def test_no_authority_history_fails_open_and_says_why(root):
-    """With nothing to compare against there is no evidence of forgery.
-
-    Failing closed here would deny every write on the first turn of every session,
-    which is how a control gets disabled in the config. Note this is "cannot verify",
-    not "verified" — and the check is skipped entirely rather than passed.
-    """
+def test_no_authority_history_fails_closed(root):
+    """Absent authority history must fail closed, never silently allow."""
     from friday.agent.policy import check, quote_is_user_authorised
 
-    assert quote_is_user_authorised("anything at all", []) is True
+    assert quote_is_user_authorised("anything at all", []) is False
     with db.connect(root / "artifacts" / "friday.db") as conn:
         d = check(conn, "memory_write",
                   {"predicate": "lives_in", "object": "X", "source_kind": "stated",
                    "source_quote": "some quote"})          # authority_turns=None
-    assert d.verdict == "allowed"
+        assert d.verdict == "confirmation_required"
+        for scope in ("heartbeat", "dreaming", "eval"):
+            d2 = check(conn, "memory_write",
+                       {"predicate": "lives_in", "object": "X", "source_kind": "stated",
+                        "source_quote": "some quote"}, scope=scope)
+            assert d2.verdict == "denied", scope
 
 
 # ── layer 3: injection detection ───────────────────────────────────────────────

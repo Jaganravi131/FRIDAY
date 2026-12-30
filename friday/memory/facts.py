@@ -145,7 +145,17 @@ def domain_for(predicate: str, text: str = "") -> str:
     return "general"
 
 
+_DOMAIN_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
+
+
 def facts_path(domain: str) -> Path:
+    """Resolve `domain` to a Markdown file strictly inside `paths.FACTS`."""
+    if not isinstance(domain, str) or not _DOMAIN_RE.match(domain):
+        raise ValueError(f"invalid fact domain: {domain!r}")
+    base = paths.FACTS.resolve()
+    target = (base / f"{domain}.md").resolve()
+    if target.parent != base or not target.is_relative_to(base):
+        raise ValueError(f"fact domain escapes facts directory: {domain!r}")
     return paths.FACTS / f"{domain}.md"
 
 
